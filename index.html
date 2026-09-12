@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generator RPM Otomatis - SMAN 1 Manggelewa</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/4.0.3/html2pdf.min.js"></script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+<style>
+  @media print { .no-print { display: none !important; } }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; }
+  .rich-editor { min-height: 100px; border: 1px solid #d1d5db; padding: 10px; border-radius: 6px; }
+  .rich-editor:focus { outline: 2px solid #2563eb; }
+  .loader { border: 3px solid #f3f3f3; border-top: 3px solid #2563eb; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .fade-in { animation: fadeIn 0.4s ease-in; }
+  @keyframes fadeIn { from {opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+  .step-dot { transition: all 0.3s; }
+  .step-dot.active { background: #2563eb; color: white; transform: scale(1.1); }
+  .step-dot.done { background: #10b981; color: white; }
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .progress-bar { transition: width 0.5s ease; }
+</style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+<!-- HEADER -->
+<header class="bg-gradient-to-r from-blue-700 to-indigo-900 text-white shadow-lg no-print">
+  <div class="container mx-auto px-4 py-4 flex items-center justify-between flex-wrap gap-2">
+    <div class="flex items-center gap-3">
+      <div class="bg-white text-blue-700 w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">📚</div>
+      <div>
+        <h1 class="text-xl md:text-2xl font-bold">Generator RPM Otomatis</h1>
+        <p class="text-xs md:text-sm text-blue-200">Rencana Pembelajaran Mendalam • Kurikulum Merdeka</p>
+      </div>
+    </div>
+    <nav class="flex gap-1 text-sm flex-wrap">
+      <button onclick="showPage('generate')" class="px-3 py-2 hover:bg-blue-800 rounded">✨ Generate</button>
+      <button onclick="showPage('dashboard')" class="px-3 py-2 hover:bg-blue-800 rounded">📚 RPM Saya</button>
+      <button onclick="showPage('settings')" class="px-3 py-2 hover:bg-blue-800 rounded">⚙️ Pengaturan</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ============ PAGE: GENERATE ============ -->
+<div id="page-generate" class="container mx-auto px-4 py-6">
+  <div class="bg-white rounded-lg shadow-lg p-6 mb-4">
+    <div class="text-center mb-6">
+      <h2 class="text-3xl font-bold text-gray-800">✨ Buat RPM Otomatis</h2>
+      <p class="text-gray-600 mt-2">Rencana Pembelajaran Mendalam dengan format lengkap sesuai standar!</p>
+    </div>
+
+    <!-- Mode Selection -->
+    <div class="flex flex-col sm:flex-row gap-3 mb-6 justify-center">
+      <button type="button" onclick="setMode('template')" id="mode-template" class="flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-blue-600 bg-blue-600 text-white shadow-md hover:bg-blue-700 active:scale-95">
+        📋 Mode Template (Offline)
+      </button>
+      <button type="button" onclick="setMode('ai')" id="mode-ai" class="flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-gray-300 bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95">
+        🚀 Mode AI Groq (Online - Gratis)
+      </button>
+    </div>
+
+    <!-- Form Input -->
+    <div class="grid md:grid-cols-2 gap-4 mb-6">
+      <div class="md:col-span-2">
+        <label class="block font-semibold mb-1">🎯 Tujuan Pembelajaran <span class="text-red-500">*</span></label>
+        <textarea id="input-tp" rows="4" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: 1. Peserta didik mampu memahami tentang Kegiatan ekonomi dan sistem ekonomi. 2. Peserta didik memahami tentang sistem ekonomi Pancasila."></textarea>
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">📖 Mata Pelajaran <span class="text-red-500">*</span></label>
+        <input id="input-mapel" type="text" class="w-full border rounded px-3 py-2" placeholder="Contoh: Ekonomi" value="Ekonomi">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">🏫 Nama Sekolah</label>
+        <input id="input-sekolah" type="text" class="w-full border rounded px-3 py-2" value="SMAN 1 Manggelewa">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">🎓 Kelas / Fase <span class="text-red-500">*</span></label>
+        <div class="flex gap-2">
+          <select id="input-kelas" class="flex-1 border rounded px-3 py-2">
+            <option value="X">X (Fase E)</option>
+            <option value="XI">XI (Fase F)</option>
+            <option value="XII">XII (Fase F)</option>
+          </select>
+          <select id="input-fase" class="flex-1 border rounded px-3 py-2">
+            <option value="E">Fase E</option>
+            <option value="F">Fase F</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="block font-semibold mb-1"> Semester</label>
+        <select id="input-semester" class="w-full border rounded px-3 py-2">
+          <option>Ganjil</option>
+          <option>Genap</option>
+        </select>
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">🔢 Jumlah Pertemuan <span class="text-red-500">*</span></label>
+        <input id="input-pertemuan" type="number" min="1" max="20" value="3" class="w-full border rounded px-3 py-2">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">⏱️ Alokasi Waktu per Pertemuan (Menit)</label>
+        <input id="input-menit" type="number" min="1" max="180" value="90" class="w-full border rounded px-3 py-2">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">📐 Elemen / Topik</label>
+        <input id="input-elemen" type="text" class="w-full border rounded px-3 py-2" placeholder="Contoh: UUD 1945" value="UUD 1945">
+      </div>
+      <div>
+        <label class="block font-semibold mb-1">👤 Nama Guru Pengampu</label>
+        <input id="input-guru" type="text" class="w-full border rounded px-3 py-2" placeholder="Nama Anda">
+      </div>
+    </div>
+
+    <!-- Groq API Key Section -->
+    <div id="ai-key-section" class="hidden bg-green-50 border-2 border-green-200 rounded-lg p-4 mb-4 fade-in">
+      <label class="block font-bold mb-1 text-green-900 flex items-center gap-2">
+        ⚡ Groq API Key <span class="text-xs font-normal text-green-700 bg-green-100 px-2 py-0.5 rounded-full">Gratis & Cepat</span>
+      </label>
+      <input id="input-apikey" type="password" class="w-full border-2 border-green-300 rounded px-3 py-2 focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none" placeholder="Tempel Groq API Key di sini (contoh: gsk_...)">
+      
+      <div class="mt-3 bg-white border border-green-200 rounded p-3">
+        <p class="text-xs font-bold text-green-900 mb-2">📋 Cara Mendapatkan Groq API Key:</p>
+        <ol class="text-xs text-green-800 space-y-1 list-decimal list-inside">
+          <li>Buka: <a href="https://console.groq.com/keys" target="_blank" class="underline font-bold">console.groq.com/keys</a></li>
+          <li>Login dengan akun Google/GitHub</li>
+          <li>Klik "Create API Key"</li>
+          <li>Copy API Key (dimulai dengan <code class="bg-green-100 px-1 rounded">gsk_...</code>)</li>
+          <li>Tempel di kolom di atas</li>
+        </ol>
+        <div class="mt-2 p-2 bg-blue-50 border border-blue-200 rounded">
+          <p class="text-xs text-blue-800"><strong>ℹ️ Info Penting:</strong></p>
+          <ul class="list-disc list-inside mt-1">
+            <li>Groq API Key selalu berawalan <code class="bg-blue-100 px-1 rounded">gsk_</code></li>
+            <li>API Key GRATIS dengan limit 30 requests/menit</li>
+            <li><strong>Aplikasi akan otomatis memilih model terbaik</strong> yang tersedia di akun Anda</li>
+          </ul>
+        </div>
+        <div class="flex items-center gap-2 mt-2">
+          <button onclick="testApiKey()" class="bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1 rounded font-medium">🔍 Test API Key</button>
+          <span id="api-test-result" class="text-xs font-medium"></span>
+        </div>
+        <div id="model-info" class="mt-2 hidden">
+          <p class="text-xs font-semibold text-green-800 mb-1">🤖 Model yang akan digunakan:</p>
+          <div id="model-list" class="text-xs text-gray-700 bg-gray-50 p-2 rounded max-h-32 overflow-y-auto"></div>
+        </div>
+      </div>
+      
+      <p class="text-xs text-green-800 mt-2 flex items-start gap-1">
+        <span>⚡</span> 
+        <span>Groq adalah AI super cepat (50x lebih cepat dari ChatGPT)! API Key hanya disimpan di browser Anda (lokal).</span>
+      </p>
+    </div>
+
+    <!-- Generate Button -->
+    <div class="text-center">
+      <button type="button" onclick="generateModul()" id="btn-generate" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white px-8 py-3 rounded-lg font-bold text-lg shadow-lg transform transition hover:scale-105 active:scale-95">
+        🚀 Generate RPM Otomatis
+      </button>
+    </div>
+
+    <!-- Loading dengan Progress Bar -->
+    <div id="loading" class="hidden text-center py-8">
+      <div class="loader mx-auto mb-4"></div>
+      <p class="text-gray-600 font-medium mb-2" id="loading-text">Menganalisis Tujuan Pembelajaran...</p>
+      <div class="w-full bg-gray-200 rounded-full h-2.5 mb-2">
+        <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full progress-bar" style="width: 0%"></div>
+      </div>
+      <p class="text-xs text-gray-500" id="loading-timer">Waktu: 0 detik</p>
+      <p class="text-xs text-blue-600 mt-1" id="model-used"></p>
+    </div>
+  </div>
+
+  <!-- Info Box -->
+  <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+    <h3 class="font-bold text-blue-900 mb-2">💡 Tips Penggunaan</h3>
+    <ul class="text-sm text-blue-800 space-y-1 list-disc list-inside">
+      <li>Format RPM mengikuti standar Rencana Pembelajaran Mendalam dengan 8 Dimensi Profil Lulusan.</li>
+      <li>Pengalaman belajar mengintegrasikan: Memahami, Mengaplikasikan, Merefleksikan.</li>
+      <li>Mode AI Groq <strong>GRATIS</strong> dan sangat cepat (biasanya 3-10 detik)!</li>
+      <li>Dapatkan Groq API Key di <a href="https://console.groq.com/keys" target="_blank" class="underline font-bold">console.groq.com/keys</a></li>
+      <li>Aplikasi akan <strong>otomatis memilih model AI terbaik</strong> yang tersedia di akun Anda.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============ PAGE: EDITOR ============ -->
+<div id="page-editor" class="container mx-auto px-4 py-6 hidden">
+  <div class="bg-white rounded-lg shadow p-6">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+      <h2 class="text-2xl font-bold">✏️ Edit RPM</h2>
+      <div class="flex gap-2">
+        <button onclick="saveModul()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium">💾 Simpan</button>
+        <button onclick="previewModul()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">👁️ Preview</button>
+        <button onclick="showPage('generate')" class="bg-gray-300 hover:bg-gray-400 px-4 py-2 rounded-lg font-medium">← Kembali</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-4 overflow-x-auto pb-2" id="step-tabs"></div>
+    <div id="form-container" class="fade-in"></div>
+    <div class="flex justify-between mt-6 pt-4 border-t">
+      <button onclick="prevStep()" id="btn-prev" class="bg-gray-300 hover:bg-gray-400 px-6 py-2 rounded-lg font-medium">← Sebelumnya</button>
+      <button onclick="nextStep()" id="btn-next" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium">Selanjutnya →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: DASHBOARD ============ -->
+<div id="page-dashboard" class="container mx-auto px-4 py-6 hidden">
+  <div class="bg-white rounded-lg shadow p-6">
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+      <h2 class="text-2xl font-bold">📚 Daftar RPM Saya</h2>
+      <button onclick="showPage('generate')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">✨ Buat RPM Baru</button>
+    </div>
+    <div id="modul-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div id="empty-state" class="text-center py-12 text-gray-500 hidden">
+      <p class="text-6xl mb-3"></p>
+      <p>Belum ada RPM. Klik "Buat RPM Baru" untuk memulai.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAGE: PREVIEW ============ -->
+<div id="page-preview" class="container mx-auto px-4 py-6 hidden">
+  <div class="bg-white rounded-lg shadow p-6">
+    <div class="flex justify-between items-center mb-4 no-print flex-wrap gap-2">
+      <h2 class="text-2xl font-bold">👁️ Preview RPM</h2>
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="exportPDF()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium">📄 PDF</button>
+        <button onclick="exportDOCX()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium">📝 DOCX</button>
+        <button onclick="window.print()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium">🖨️ Print</button>
+        <button onclick="showPage('dashboard')" class="bg-gray-300 hover:bg-gray-400 px-4 py-2 rounded-lg font-medium">← Kembali</button>
+      </div>
+    </div>
+    <div id="preview-content" class="bg-white p-8 border text-gray-800"></div>
+  </div>
+</div>
+
+<!-- ============ PAGE: SETTINGS ============ -->
+<div id="page-settings" class="container mx-auto px-4 py-6 hidden">
+  <div class="bg-white rounded-lg shadow p-6">
+    <h2 class="text-2xl font-bold mb-4">️ Pengaturan</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="border rounded-lg p-4">
+        <h3 class="font-bold text-lg mb-2">🏫 Data Sekolah</h3>
+        <label class="block mb-3">Nama Sekolah: <input id="set-school" class="w-full border rounded px-3 py-2 mt-1" value="SMAN 1 Manggelewa"></label>
+        <label class="block mb-3">Kepala Sekolah: <input id="set-principal" class="w-full border rounded px-3 py-2 mt-1" placeholder="Nama Kepala Sekolah"></label>
+        <button onclick="saveSettings()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded mt-2 font-medium">Simpan Pengaturan</button>
+      </div>
+      <div class="border rounded-lg p-4">
+        <h3 class="font-bold text-lg mb-2">💾 Backup & Restore Data</h3>
+        <button onclick="exportAllData()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded mb-3 w-full font-medium">📥 Download Backup (JSON)</button>
+        <label class="block">
+          <input type="file" id="import-file" accept=".json" class="hidden" onchange="importAllData(event)">
+          <span class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded cursor-pointer block text-center font-medium transition">📤 Import Backup</span>
+        </label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   KONFIGURASI & STATE
+   ========================================================= */
+const KOMPONEN = [
+  {id:'identitas', title:'Identitas', icon:'📋'},
+  {id:'identifikasi', title:'Identifikasi', icon:'🔍'},
+  {id:'desain_pembelajaran', title:'Desain Pembelajaran', icon:'🎨'},
+  {id:'pengalaman_belajar', title:'Pengalaman Belajar', icon:'📚'},
+  {id:'asesmen', title:'Asesmen', icon:'📊'},
+  {id:'lkpd', title:'LKPD', icon:'📝'},
+  {id:'rubrik', title:'Rubrik Penilaian', icon:'✅'},
+  {id:'asesmen_awal', title:'Asesmen Awal', icon:''},
+  {id:'pengayaan_remedial', title:'Pengayaan & Remedial', icon:''},
+  {id:'refleksi', title:'Refleksi', icon:'🪞'}
+];
+
+let state = {
+  currentModul: null, 
+  currentStep: 0, 
+  mode: 'template',
+  selectedModel: null, // Model yang dipilih secara dinamis
+  availableModels: [], // Daftar model yang tersedia
+  modulList: JSON.parse(localStorage.getItem('modulList') || '[]'),
+  settings: JSON.parse(localStorage.getItem('settings') || '{"school":"SMAN 1 Manggelewa","principal":""}')
+};
+
+/* =========================================================
+   FUNGSI TOMBOL MODE
+   ========================================================= */
+function setMode(mode) {
+  state.mode = mode;
+  const btnTemplate = document.getElementById('mode-template');
+  const btnAi = document.getElementById('mode-ai');
+  const aiSection = document.getElementById('ai-key-section');
+
+  if (mode === 'ai') {
+    btnAi.className = "flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-green-600 bg-green-600 text-white shadow-lg hover:bg-green-700 transform scale-105 active:scale-100";
+    btnTemplate.className = "flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-gray-300 bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95";
+    aiSection.classList.remove('hidden');
+    aiSection.classList.add('fade-in');
+  } else {
+    btnTemplate.className = "flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-blue-600 bg-blue-600 text-white shadow-lg hover:bg-blue-700 transform scale-105 active:scale-100";
+    btnAi.className = "flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-gray-300 bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95";
+    aiSection.classList.add('hidden');
+  }
+}
+
+/* =========================================================
+   TEST API KEY - GROQ (DENGAN AUTO-DETECT MODEL)
+   ========================================================= */
+async function testApiKey() {
+  const apiKey = document.getElementById('input-apikey').value.trim();
+  const resultSpan = document.getElementById('api-test-result');
+  const modelInfo = document.getElementById('model-info');
+  const modelList = document.getElementById('model-list');
+  
+  if (!apiKey) {
+    resultSpan.textContent = '❌ Masukkan API Key terlebih dahulu';
+    resultSpan.className = 'ml-2 text-xs font-medium text-red-600';
+    return;
+  }
+  
+  if (!apiKey.startsWith('gsk_')) {
+    resultSpan.textContent = '⚠️ API Key harus dimulai dengan gsk_';
+    resultSpan.className = 'ml-2 text-xs font-medium text-yellow-600';
+    return;
+  }
+  
+  resultSpan.textContent = '🔍 Menguji...';
+  resultSpan.className = 'ml-2 text-xs font-medium text-blue-600 pulse';
+  modelInfo.classList.add('hidden');
+  
+  try {
+    const response = await fetch('https://api.groq.com/openai/v1/models', {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`
+      }
+    });
+    
+    if (response.ok) {
+      const data = await response.json();
+      const models = data.data || [];
+      
+      // Simpan daftar model yang tersedia
+      state.availableModels = models.map(m => m.id);
+      
+      // Pilih model terbaik secara otomatis
+      state.selectedModel = selectBestModel(models);
+      
+      resultSpan.textContent = `✅ Valid! (${models.length} model)`;
+      resultSpan.className = 'ml-2 text-xs font-medium text-green-600';
+      localStorage.setItem('groqKey', apiKey);
+      
+      // Tampilkan daftar model
+      modelInfo.classList.remove('hidden');
+      let modelHtml = `<p class="font-bold text-green-700 mb-1">✨ Model terpilih: ${state.selectedModel}</p>`;
+      modelHtml += `<p class="text-xs text-gray-600 mb-1">Semua model tersedia:</p><ul class="list-disc list-inside">`;
+      models.forEach(m => {
+        const isBest = m.id === state.selectedModel;
+        modelHtml += `<li class="${isBest ? 'font-bold text-green-700' : ''}">${m.id}${isBest ? ' ✓' : ''}</li>`;
+      });
+      modelHtml += `</ul>`;
+      modelList.innerHTML = modelHtml;
+      
+    } else {
+      const error = await response.json();
+      if (response.status === 401) {
+        resultSpan.textContent = '❌ API Key tidak valid (401)';
+      } else {
+        resultSpan.textContent = `❌ Error ${response.status}`;
+      }
+      resultSpan.className = 'ml-2 text-xs font-medium text-red-600';
+    }
+  } catch (error) {
+    resultSpan.textContent = '❌ Gagal koneksi: ' + error.message;
+    resultSpan.className = 'ml-2 text-xs font-medium text-red-600';
+  }
+}
+
+/* =========================================================
+   FUNGSI MEMILIH MODEL TERBAIK SECARA OTOMATIS (DIPERBAIKI)
+   ========================================================= */
+function selectBestModel(models) {
+  if (!models || models.length === 0) {
+    return 'llama-3.1-8b-instant'; // Fallback
+  }
+  
+  // Filter hanya model yang mendukung chat completions
+  // Exclude model speech-to-text (whisper), embedding, dll
+  const chatModels = models.filter(model => {
+    const modelId = model.id.toLowerCase();
+    
+    // Exclude model yang TIDAK support chat
+    if (modelId.includes('whisper')) return false; // Speech-to-text
+    if (modelId.includes('embedding')) return false; // Embedding models
+    if (modelId.includes('guard')) return false; // Safety guard models
+    
+    // Hanya model text generation yang bisa chat
+    return true;
+  });
+  
+  if (chatModels.length === 0) {
+    console.warn('Tidak ada model chat yang tersedia, menggunakan fallback');
+    return 'llama-3.1-8b-instant';
+  }
+  
+  const modelIds = chatModels.map(m => m.id);
+  
+  // Prioritas model text generation (dari terbaik ke terburuk)
+  const priorityModels = [
+    // Llama 3.x series (terbaik)
+    'llama-3.3-70b-versatile',
+    'llama-3.1-70b-versatile',
+    'llama-3.2-90b-vision-preview',
+    'llama-3.1-8b-instant',
+    'llama-3.2-3b-preview',
+    'llama-3.2-1b-preview',
+    
+    // Qwen series
+    'qwen/qwen3.8-27b',
+    'qwen-qwq-32b',
+    'qwen2.5-coder-32b',
+    
+    // DeepSeek
+    'deepseek-r1-distill-llama-70b',
+    
+    // Mixtral
+    'mixtral-8x7b-32768',
+    
+    // Gemma
+    'gemma2-9b-it',
+    
+    // OpenAI OSS models
+    'openai/gpt-oss-20b',
+  ];
+  
+  // Cari model dengan prioritas tertinggi yang tersedia
+  for (const model of priorityModels) {
+    if (modelIds.includes(model)) {
+      console.log('✅ Model terpilih (prioritas):', model);
+      return model;
+    }
+  }
+  
+  // Jika tidak ada di prioritas, pilih model pertama yang mengandung "70b" atau "large"
+  const largeModel = modelIds.find(id => id.includes('70b') || id.includes('large') || id.includes('32b'));
+  if (largeModel) {
+    console.log('✅ Model terpilih (large):', largeModel);
+    return largeModel;
+  }
+  
+  // Fallback ke model pertama yang tersedia
+  const fallback = modelIds[0];
+  console.log('✅ Model terpilih (fallback):', fallback);
+  return fallback;
+}
+
+/* =========================================================
+   NAVIGASI & INISIALISASI
+   ========================================================= */
+function showPage(page){
+  ['generate','editor','dashboard','preview','settings'].forEach(p=>{
+    document.getElementById('page-'+p).classList.add('hidden');
+  });
+  document.getElementById('page-'+page).classList.remove('hidden');
+  if(page==='dashboard') renderDashboard();
+  if(page==='settings') loadSettings();
+  if(page==='generate') initGeneratePage();
+  window.scrollTo(0,0);
+}
+
+function initGeneratePage(){
+  document.getElementById('input-guru').value = localStorage.getItem('lastGuru') || '';
+  const savedKey = localStorage.getItem('groqKey');
+  if(savedKey) {
+    document.getElementById('input-apikey').value = savedKey;
+    // Auto-test API Key jika sudah tersimpan
+    setTimeout(() => testApiKey(), 500);
+  }
+  setMode(state.mode); 
+}
+
+/* =========================================================
+   TEMPLATE ENGINE (OFFLINE) - FORMAT RPM
+   ========================================================= */
+function generateTPList(tpText){
+  const lines = tpText.split('\n').filter(line => line.trim().length > 0);
+  return lines.map(line => line.replace(/^\d+[\.\)]\s*/, '').trim());
+}
+
+function generateRPMTemplate(){
+  const tpText = document.getElementById('input-tp').value.trim();
+  const mapel = document.getElementById('input-mapel').value.trim();
+  const sekolah = document.getElementById('input-sekolah').value.trim();
+  const kelas = document.getElementById('input-kelas').value;
+  const fase = document.getElementById('input-fase').value;
+  const semester = document.getElementById('input-semester').value;
+  const pertemuan = parseInt(document.getElementById('input-pertemuan').value);
+  const menit = parseInt(document.getElementById('input-menit').value);
+  const elemen = document.getElementById('input-elemen').value.trim();
+  const guru = document.getElementById('input-guru').value.trim();
+  
+  if(!tpText || !mapel){ alert('Mohon isi minimal Tujuan Pembelajaran dan Mata Pelajaran!'); return null; }
+  localStorage.setItem('lastGuru', guru);
+  
+  const tpList = generateTPList(tpText);
+  
+  const kegiatanPertemuan = [];
+  for(let i=0; i<pertemuan; i++){
+    const tpFokus = tpList[i] || tpList[0];
+    kegiatanPertemuan.push({
+      pertemuan: i+1,
+      pendahuluan: `<ol>
+        <li>Salam pembuka dan doa</li>
+        <li>Guru menanyakan kabar dan mengecek kehadiran peserta didik</li>
+        <li>Ice Breaking: ${i===0?'Perkenalan dan kontrak belajar':'Review materi sebelumnya dengan kuis singkat'}</li>
+        <li>Guru menyampaikan tujuan pembelajaran: ${tpFokus}</li>
+        <li>Apersepsi: Mengaitkan materi dengan pengalaman sehari-hari peserta didik</li>
+      </ol>`,
+      inti_mengamati: `<p>Peserta didik mengamati fenomena terkait ${mapel} melalui:</p>
+        <ol>
+          <li>Mengamati video/gambar tentang ${tpFokus.toLowerCase()}</li>
+          <li>Mengidentifikasi konsep-konsep kunci dari materi yang diamati</li>
+          <li>Mencatat hasil pengamatan dalam lembar kerja</li>
+        </ol>`,
+      inti_mempertanyakan: `<p>Peserta didik mempertanyakan dan memprediksi:</p>
+        <ol>
+          <li>Menyusun pertanyaan tentang hal yang ingin diketahui terkait ${tpFokus.toLowerCase()}</li>
+          <li>Memprediksi hubungan antara konsep yang dipelajari dengan kehidupan sehari-hari</li>
+          <li>Diskusi kelompok untuk menjawab pertanyaan-pertanyaan yang muncul</li>
+        </ol>`,
+      inti_merencanakan: `<p>Peserta didik merencanakan dan menyelidiki:</p>
+        <ol>
+          <li>Merancang kegiatan penyelidikan sederhana tentang ${tpFokus.toLowerCase()}</li>
+          <li>Mengumpulkan data dan informasi dari berbagai sumber</li>
+          <li>Melakukan wawancara/observasi terkait materi</li>
+        </ol>`,
+      inti_memproses: `<p>Peserta didik memproses dan menganalisis data:</p>
+        <ol>
+          <li>Mengolah data yang telah dikumpulkan</li>
+          <li>Menganalisis hubungan antara konsep-konsep yang dipelajari</li>
+          <li>Menyimpulkan hasil analisis dalam bentuk diagram/peta konsep</li>
+        </ol>`,
+      inti_mengevaluasi: `<p>Peserta didik mengevaluasi dan merefleksi:</p>
+        <ol>
+          <li>Membandingkan hasil pengamatan dengan teori yang ada</li>
+          <li>Mengevaluasi kelebihan dan kekurangan dari berbagai perspektif</li>
+          <li>Merefleksikan pembelajaran yang telah dilakukan</li>
+        </ol>`,
+      inti_mengomunikasikan: `<p>Peserta didik mengomunikasikan hasil:</p>
+        <ol>
+          <li>Menyajikan hasil kerja kelompok dalam bentuk presentasi</li>
+          <li>Menggunakan media digital/non-digital untuk mendukung penjelasan</li>
+          <li>Menjawab pertanyaan dari kelompok lain</li>
+        </ol>`,
+      penutup: `<ol>
+        <li>Peserta didik bersama guru membuat kesimpulan pembelajaran</li>
+        <li>Refleksi: Peserta didik menyampaikan perasaan dan pembelajaran yang didapat</li>
+        <li>Guru memberikan pesan moral terkait materi</li>
+        <li>Informasi pembelajaran selanjutnya</li>
+        <li>Doa dan salam penutup</li>
+      </ol>`
+    });
+  }
+  
+  return {
+    id: Date.now(), 
+    tanggal: new Date().toLocaleDateString('id-ID'),
+    nama_sekolah: sekolah || 'SMAN 1 Manggelewa',
+    mata_pelajaran: mapel,
+    kelas: kelas,
+    fase: fase,
+    semester: semester,
+    alokasi_waktu: `${pertemuan} x ${menit} menit (${pertemuan} Pertemuan)`,
+    jumlah_pertemuan: pertemuan,
+    menit_per_pertemuan: menit,
+    elemen: elemen,
+    guru_pengampu: guru,
+    tujuan_pembelajaran: tpText,
+    tp_list: tpList,
+    profil_lulusan: ['Keimanan dan Ketaqwaan terhadap Tuhan Yang Maha Esa','Kewargaan','Penalaran Kritis','Kreativitas','Kolaborasi','Kemandirian','Kesehatan','Komunikasi'],
+    dimensi_dipilih: ['Keimanan dan Ketaqwaan terhadap Tuhan Yang Maha Esa', 'Kewargaan', 'Kolaborasi', 'Penalaran Kritis', 'Komunikasi'],
+    indikator_ketercapaian: tpList.map((tp, i) => `${i+1}. Peserta didik dapat menjelaskan konsep ${tp.toLowerCase()} dengan benar\n${i+2}. Peserta didik dapat memberikan contoh penerapan ${tp.toLowerCase()} dalam kehidupan sehari-hari`).join('\n\n'),
+    praktik_pedagogis: 'Pembelajaran berpusat pada peserta didik dengan pendekatan saintifik dan model Problem Based Learning. Guru berperan sebagai fasilitator yang membimbing peserta didik melalui pengalaman belajar Memahami, Mengaplikasikan, dan Merefleksikan.',
+    kemitraan_pembelajaran: 'Orang tua/wali peserta didik, komunitas lokal, dan narasumber ahli di bidang ' + mapel,
+    lingkungan_belajar: 'Kelas yang kondusif dengan pengaturan tempat duduk berkelompok untuk memfasilitasi diskusi dan kolaborasi. Tersedia akses internet dan media pembelajaran digital.',
+    pemanfaatan_digital: 'Penggunaan platform digital seperti Google Classroom untuk berbagi materi, Quizizz untuk asesmen interaktif, dan Canva untuk membuat presentasi.',
+    kegiatan_pertemuan: kegiatanPertemuan,
+    asesmen_formatif: `<p><strong>Jenis Asesmen Formatif:</strong></p><ol><li>Observasi keaktifan peserta didik selama diskusi</li><li>Penilaian kinerja saat presentasi kelompok</li><li>Penilaian hasil kerja LKPD</li><li>Kuis interaktif menggunakan Quizizz</li></ol>`,
+    instrumen_diskusi: `<table border="1" class="w-full text-sm"><tr><th class="border p-2">Aspek</th><th class="border p-2">Skor 4</th><th class="border p-2">Skor 3</th><th class="border p-2">Skor 2</th><th class="border p-2">Skor 1</th></tr><tr><td class="border p-2">Partisipasi</td><td class="border p-2">Aktif memberikan ide</td><td class="border p-2">Cukup aktif</td><td class="border p-2">Kurang aktif</td><td class="border p-2">Pasif</td></tr><tr><td class="border p-2">Kerjasama</td><td class="border p-2">Sangat kooperatif</td><td class="border p-2">Kooperatif</td><td class="border p-2">Kurang kooperatif</td><td class="border p-2">Tidak kooperatif</td></tr><tr><td class="border p-2">Kontribusi</td><td class="border p-2">Kontribusi sangat berarti</td><td class="border p-2">Kontribusi berarti</td><td class="border p-2">Kontribusi kurang</td><td class="border p-2">Tidak berkontribusi</td></tr></table>`,
+    instrumen_presentasi: `<table border="1" class="w-full text-sm"><tr><th class="border p-2">Aspek</th><th class="border p-2">Skor 4</th><th class="border p-2">Skor 3</th><th class="border p-2">Skor 2</th><th class="border p-2">Skor 1</th></tr><tr><td class="border p-2">Isi Materi</td><td class="border p-2">Sangat lengkap dan akurat</td><td class="border p-2">Lengkap</td><td class="border p-2">Kurang lengkap</td><td class="border p-2">Tidak lengkap</td></tr><tr><td class="border p-2">Penyampaian</td><td class="border p-2">Sangat jelas dan sistematis</td><td class="border p-2">Jelas</td><td class="border p-2">Kurang jelas</td><td class="border p-2">Tidak jelas</td></tr><tr><td class="border p-2">Media</td><td class="border p-2">Sangat menarik</td><td class="border p-2">Menarik</td><td class="border p-2">Kurang menarik</td><td class="border p-2">Tidak menarik</td></tr></table>`,
+    lkpd_judul: `LKPD ${mapel} - ${elemen}`,
+    lkpd_tujuan: `Setelah mengerjakan LKPD ini, peserta didik diharapkan mampu:\n1. ${tpList[0] || 'Memahami konsep dasar'}\n2. ${tpList[1] || 'Mengaplikasikan konsep dalam kehidupan sehari-hari'}`,
+    lkpd_petunjuk: `<ol><li>Bacalah tujuan pembelajaran dengan seksama</li><li>Kerjakan tugas secara berkelompok (4-5 orang)</li><li>Diskusikan setiap pertanyaan dengan anggota kelompok</li><li>Tuliskan hasil diskusi pada kolom yang tersedia</li><li>Presentasikan hasil kerja kelompok di depan kelas</li></ol>`,
+    lkpd_soal: tpList.map((tp, i) => `<p><strong>Pertemuan ${i+1}:</strong></p><ol><li>Jelaskan dengan kata-katamu sendiri tentang: ${tp}</li><li>Berikan 3 contoh penerapan konsep tersebut dalam kehidupan sehari-hari!</li><li>Mengapa konsep ini penting untuk dipelajari? Jelaskan pendapatmu!</li><li>Buatlah peta konsep yang menunjukkan hubungan antara konsep-konsep yang telah dipelajari!</li><li>Presentasikan hasil kerja kelompokmu di depan kelas!</li></ol>`).join('\n\n'),
+    rubrik_penilaian: `<p><strong>Rubrik Penilaian Diskusi Kelompok:</strong></p><table border="1" class="w-full text-sm"><tr><th class="border p-2">No</th><th class="border p-2">Aspek</th><th class="border p-2">Kriteria</th><th class="border p-2">Skor</th></tr><tr><td class="border p-2">1</td><td class="border p-2">Partisipasi</td><td class="border p-2">Keaktifan dalam diskusi</td><td class="border p-2">1-4</td></tr><tr><td class="border p-2">2</td><td class="border p-2">Kerjasama</td><td class="border p-2">Kemampuan bekerja dalam tim</td><td class="border p-2">1-4</td></tr><tr><td class="border p-2">3</td><td class="border p-2">Kontribusi</td><td class="border p-2">Kontribusi ide dalam diskusi</td><td class="border p-2">1-4</td></tr></table><p class="mt-3"><strong>Rubrik Penilaian Presentasi:</strong></p><table border="1" class="w-full text-sm"><tr><th class="border p-2">No</th><th class="border p-2">Aspek</th><th class="border p-2">Kriteria</th><th class="border p-2">Skor</th></tr><tr><td class="border p-2">1</td><td class="border p-2">Isi Materi</td><td class="border p-2">Kelengkapan dan keakuratan materi</td><td class="border p-2">1-4</td></tr><tr><td class="border p-2">2</td><td class="border p-2">Penyampaian</td><td class="border p-2">Kejelasan dan sistematika penyampaian</td><td class="border p-2">1-4</td></tr><tr><td class="border p-2">3</td><td class="border p-2">Media</td><td class="border p-2">Penggunaan media presentasi</td><td class="border p-2">1-4</td></tr></table><p class="mt-3"><strong>Kriteria Penilaian:</strong></p><ul><li>Skor 4: Sangat Baik</li><li>Skor 3: Baik</li><li>Skor 2: Cukup</li><li>Skor 1: Kurang</li></ul><p class="mt-2"><strong>Rumus Nilai:</strong> Nilai = (Total Skor / Skor Maksimal) x 100</p>`,
+    asesmen_awal_soal: `<p><strong>5 Soal Asesmen Awal:</strong></p><ol><li>Apa yang kamu ketahui tentang ${mapel}? Jelaskan dengan singkat!</li><li>Sebutkan contoh-contoh ${mapel} yang kamu temui dalam kehidupan sehari-hari!</li><li>Mengapa menurutmu penting mempelajari ${mapel}?</li><li>Apa yang ingin kamu pelajari lebih lanjut tentang ${mapel}?</li><li>Bagaimana cara kamu mempelajari hal-hal baru? Jelaskan strategimu!</li></ol>`,
+    pengayaan: `Peserta didik yang telah mencapai ketuntasan belajar diberikan pengayaan berupa:\n1. Studi kasus lanjutan terkait materi\n2. Proyek kecil untuk mengaplikasikan konsep\n3. Membaca artikel/jurnal tambahan\n4. Menjadi tutor sebaya untuk membantu teman yang belum tuntas`,
+    remedial: `Peserta didik yang belum mencapai ketuntasan belajar diberikan remedial berupa:\n1. Pembelajaran ulang dengan metode yang berbeda\n2. Bimbingan individual oleh guru\n3. Tugas perbaikan dengan tingkat kesulitan yang disesuaikan\n4. Tes ulang setelah proses remedial`,
+    refleksi_guru: `<ol><li>Apakah tujuan pembelajaran tercapai sesuai yang direncanakan?</li><li>Apakah kegiatan pembelajaran membuat peserta didik berkesadaran, bermakna, dan menggembirakan?</li><li>Bagaimana tingkat partisipasi dan keaktifan peserta didik?</li><li>Apa kendala yang dihadapi selama pembelajaran?</li><li>Apa yang perlu diperbaiki untuk pembelajaran selanjutnya?</li><li>Apakah kemampuan kreatif, kolaboratif, komunikatif, dan berpikir kritis peserta didik berkembang?</li></ol>`,
+    refleksi_murid: `<ol><li>Apa yang paling menarik dari pembelajaran hari ini?</li><li>Apakah kamu memahami materi yang dipelajari? Jelaskan!</li><li>Kesulitan apa yang kamu alami selama pembelajaran?</li><li>Apa yang ingin kamu pelajari lebih lanjut?</li><li>Bagaimana perasaanmu setelah mengikuti pembelajaran ini?</li><li>Apa yang akan kamu lakukan untuk meningkatkan pemahamanmu?</li></ol>`
+  };
+}
+
+/* =========================================================
+   AI GROQ GENERATOR - AUTO-DETECT MODEL TERBAIK
+   ========================================================= */
+function extractJSON(text) {
+  if (!text) return '';
+  const markdownMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (markdownMatch) return markdownMatch[1].trim();
+  const firstBrace = text.indexOf('{');
+  const lastBrace = text.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+    return text.substring(firstBrace, lastBrace + 1).trim();
+  }
+  return text.trim();
+}
+
+async function generateWithGroq(){
+  const apiKey = document.getElementById('input-apikey').value.trim();
+  if(!apiKey){
+    alert('️ Masukkan Groq API Key terlebih dahulu atau gunakan Mode Template!');
+    return null;
+  }
+  
+  if(!apiKey.startsWith('gsk_')){
+    alert('⚠️ Groq API Key harus dimulai dengan "gsk_". Silakan periksa kembali API Key Anda.');
+    return null;
+  }
+  
+  localStorage.setItem('groqKey', apiKey);
+  
+  // PERBAIKAN UTAMA: Auto-detect model terbaik
+  if (!state.selectedModel || state.availableModels.length === 0) {
+    try {
+      const response = await fetch('https://api.groq.com/openai/v1/models', {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${apiKey}` }
+      });
+      if (response.ok) {
+        const data = await response.json();
+        state.availableModels = data.data || [];
+        state.selectedModel = selectBestModel(state.availableModels);
+      } else {
+        throw new Error('Gagal mengambil daftar model');
+      }
+    } catch (e) {
+      console.error('Error fetching models:', e);
+      state.selectedModel = 'llama-3.1-8b-instant'; // Fallback
+    }
+  }
+  
+  const tpText = document.getElementById('input-tp').value.trim();
+  const mapel = document.getElementById('input-mapel').value.trim();
+  const sekolah = document.getElementById('input-sekolah').value.trim();
+  const kelas = document.getElementById('input-kelas').value;
+  const fase = document.getElementById('input-fase').value;
+  const semester = document.getElementById('input-semester').value;
+  const pertemuan = parseInt(document.getElementById('input-pertemuan').value) || 3;
+  const menit = parseInt(document.getElementById('input-menit').value) || 90;
+  const elemen = document.getElementById('input-elemen').value.trim();
+  const guru = document.getElementById('input-guru').value.trim();
+  
+  if(!tpText || !mapel){ alert('Mohon isi minimal Tujuan Pembelajaran dan Mata Pelajaran!'); return null; }
+  localStorage.setItem('lastGuru', guru);
+  
+  // Tampilkan model yang digunakan
+  document.getElementById('model-used').textContent = `🤖 Menggunakan model: ${state.selectedModel}`;
+  
+  const prompt = `Buat RPM (Rencana Pembelajaran Mendalam) untuk SMA dalam format JSON.
+
+Data:
+- Sekolah: ${sekolah || 'SMAN 1 Manggelewa'}
+- Mapel: ${mapel}
+- Kelas/Fase: ${kelas} (${fase})
+- Semester: ${semester}
+- Pertemuan: ${pertemuan} x ${menit} menit
+- Elemen: ${elemen}
+- Guru: ${guru}
+- Tujuan Pembelajaran: ${tpText}
+
+Buat JSON dengan field berikut:
+- nama_sekolah, mata_pelajaran, kelas, fase, semester, alokasi_waktu, jumlah_pertemuan, menit_per_pertemuan, elemen, guru_pengampu, tujuan_pembelajaran
+- tp_list (array dari tujuan pembelajaran)
+- profil_lulusan (array 8 dimensi)
+- dimensi_dipilih (array 5 dimensi yang dipilih)
+- indikator_ketercapaian, praktik_pedagogis, kemitraan_pembelajaran, lingkungan_belajar, pemanfaatan_digital
+- kegiatan_pertemuan (array dengan: pertemuan, pendahuluan, inti_mengamati, inti_mempertanyakan, inti_merencanakan, inti_memproses, inti_mengevaluasi, inti_mengomunikasikan, penutup)
+- asesmen_formatif, instrumen_diskusi, instrumen_presentasi
+- lkpd_judul, lkpd_tujuan, lkpd_petunjuk, lkpd_soal
+- rubrik_penilaian, asesmen_awal_soal, pengayaan, remedial, refleksi_guru, refleksi_murid
+
+Gunakan tag HTML (<ol>, <li>, <p>, <strong>, <table>). Konten harus kontekstual dengan ${mapel}. Hanya output JSON.`;
+
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+
+    const requestBody = {
+      model: state.selectedModel, // Gunakan model yang terdeteksi otomatis
+      messages: [
+        {
+          role: "system",
+          content: "Anda adalah asisten yang membantu membuat RPM. Output HANYA JSON tanpa teks lain."
+        },
+        {
+          role: "user",
+          content: prompt
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 4096,
+      top_p: 0.9
+    };
+
+    console.log('Menggunakan model:', state.selectedModel);
+    console.log('Request body:', JSON.stringify(requestBody, null, 2));
+
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(requestBody),
+      signal: controller.signal
+    });
+    
+    clearTimeout(timeoutId);
+
+    console.log('Response status:', response.status);
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Groq API Error Response:', errorText);
+      
+      let errorMessage = `Gagal menghubungi Groq API (Status: ${response.status})`;
+      
+      if (response.status === 401) {
+        errorMessage = 'API Key tidak valid (401). Periksa kembali Groq API Key Anda.';
+      } else if (response.status === 403) {
+        errorMessage = 'API Key tidak memiliki akses (403). Pastikan API Key aktif.';
+      } else if (response.status === 404) {
+        errorMessage = `Model '${state.selectedModel}' tidak ditemukan (404). Coba pilih model lain.`;
+      } else if (response.status === 429) {
+        errorMessage = 'Rate limit terlampaui (429). Tunggu beberapa saat.';
+      } else if (response.status === 500) {
+        errorMessage = 'Server error (500). Coba lagi nanti.';
+      }
+      
+      throw new Error(errorMessage);
+    }
+    
+    const data = await response.json();
+    console.log('Groq Response:', data);
+    
+    if(!data.choices || !data.choices[0] || !data.choices[0].message || !data.choices[0].message.content){
+      throw new Error('Respons API kosong atau tidak valid.');
+    }
+    
+    let cleanJson = extractJSON(data.choices[0].message.content);
+    console.log('Extracted JSON (first 200 chars):', cleanJson.substring(0, 200));
+    
+    let parsed;
+    try {
+      parsed = JSON.parse(cleanJson);
+    } catch (parseError) {
+      console.error('JSON Parse Error:', parseError);
+      throw new Error('Gagal memparse JSON dari respons AI.');
+    }
+    
+    return {
+      id: Date.now(), 
+      tanggal: new Date().toLocaleDateString('id-ID'),
+      ...parsed
+    };
+  } catch(e) {
+    console.error('Groq Error:', e);
+    const useFallback = confirm(`️ Gagal generate dengan AI:\n${e.message}\n\nGunakan Mode Template (Offline) sebagai cadangan?`);
+    return useFallback ? generateRPMTemplate() : null;
+  }
+}
+
+/* =========================================================
+   MAIN GENERATE FUNCTION
+   ========================================================= */
+async function generateModul(){
+  const loading = document.getElementById('loading');
+  const btn = document.getElementById('btn-generate');
+  const progressBar = document.getElementById('progress-bar');
+  const loadingText = document.getElementById('loading-text');
+  const loadingTimer = document.getElementById('loading-timer');
+  const modelUsed = document.getElementById('model-used');
+  
+  loading.classList.remove('hidden');
+  btn.disabled = true;
+  btn.classList.add('opacity-50', 'cursor-not-allowed');
+  
+  let seconds = 0;
+  const timerInterval = setInterval(() => {
+    seconds++;
+    loadingTimer.textContent = `Waktu: ${seconds} detik`;
+  }, 1000);
+  
+  let modul = null;
+  if(state.mode === 'ai'){
+    const progressSteps = [
+      {time: 0, text: '⚡ Menghubungkan ke Groq AI...', progress: 10},
+      {time: 2000, text: ' Mendeteksi model terbaik...', progress: 20},
+      {time: 3000, text: '📊 Menganalisis Tujuan Pembelajaran...', progress: 30},
+      {time: 5000, text: '🎯 Menyusun Desain Pembelajaran...', progress: 45},
+      {time: 7000, text: '📚 Merancang Pengalaman Belajar...', progress: 65},
+      {time: 9000, text: '📝 Membuat LKPD dan Asesmen...', progress: 85},
+      {time: 11000, text: '✅ Finalisasi RPM...', progress: 95}
+    ];
+    
+    let currentStep = 0;
+    const progressInterval = setInterval(() => {
+      if (currentStep < progressSteps.length) {
+        const step = progressSteps[currentStep];
+        loadingText.textContent = step.text;
+        progressBar.style.width = step.progress + '%';
+        currentStep++;
+      }
+    }, 2000);
+    
+    modul = await generateWithGroq();
+    clearInterval(progressInterval);
+  } else {
+    loadingText.textContent = ' Menganalisis Tujuan Pembelajaran...';
+    progressBar.style.width = '25%';
+    await new Promise(r=>setTimeout(r, 500));
+    loadingText.textContent = '🎯 Menyusun Desain Pembelajaran...';
+    progressBar.style.width = '50%';
+    await new Promise(r=>setTimeout(r, 500));
+    loadingText.textContent = ' Merancang Pengalaman Belajar...';
+    progressBar.style.width = '75%';
+    await new Promise(r=>setTimeout(r, 500));
+    modul = generateRPMTemplate();
+    progressBar.style.width = '100%';
+    modelUsed.textContent = '📋 Mode Template (Offline)';
+  }
+  
+  clearInterval(timerInterval);
+  loading.classList.add('hidden');
+  btn.disabled = false;
+  btn.classList.remove('opacity-50', 'cursor-not-allowed');
+  progressBar.style.width = '0%';
+  
+  if(!modul) return;
+  
+  state.currentModul = modul;
+  state.currentStep = 0;
+  showPage('editor');
+  renderEditor();
+  setTimeout(()=>{ if(confirm('✅ RPM berhasil di-generate!\nSimpan ke daftar RPM?')) saveModul(true); }, 500);
+}
+
+/* =========================================================
+   EDITOR
+   ========================================================= */
+function renderEditor(){
+  const tabs = document.getElementById('step-tabs');
+  tabs.innerHTML = '';
+  KOMPONEN.forEach((k,i)=>{
+    const btn = document.createElement('button');
+    let cls = 'step-dot text-xs px-3 py-1.5 rounded-full border whitespace-nowrap ';
+    if(i===state.currentStep) cls += 'active border-blue-600';
+    else if(state.currentModul && state.currentModul[k.id]) cls += 'done border-green-500';
+    else cls += 'bg-white border-gray-300';
+    btn.className = cls;
+    btn.textContent = `${k.icon} ${k.title}`;
+    btn.onclick = ()=>{ state.currentStep = i; renderEditor(); };
+    tabs.appendChild(btn);
+  });
+  renderCurrentStep();
+  document.getElementById('btn-prev').disabled = state.currentStep===0;
+  document.getElementById('btn-next').textContent = state.currentStep===KOMPONEN.length-1 ? '✓ Selesai & Simpan' : 'Selanjutnya →';
+}
+
+function renderCurrentStep(){
+  const container = document.getElementById('form-container');
+  const k = KOMPONEN[state.currentStep];
+  const m = state.currentModul || {};
+  let html = `<h3 class="text-xl font-bold mb-4 text-blue-800">${k.icon} ${k.title}</h3>`;
+  
+  const formField = (label, key, value, type='text', options=[]) => {
+    let input = type==='select' 
+      ? `<select id="f-${key}" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">${options.map(o=>`<option value="${o}" ${o===value?'selected':''}>${o||'-- Pilih --'}</option>`).join('')}</select>`
+      : `<input id="f-${key}" type="text" value="${value||''}" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500">`;
+    return `<label class="block mb-3"><span class="font-semibold text-gray-700">${label}</span>${input}</label>`;
+  };
+  
+  const richEditor = (key, value, placeholder) => `<div id="f-${key}" contenteditable="true" class="rich-editor bg-white" placeholder="${placeholder}">${value||''}</div>`;
+
+  switch(k.id){
+    case 'identitas':
+      html += formField('Nama Sekolah', 'nama_sekolah', m.nama_sekolah);
+      html += formField('Mata Pelajaran', 'mata_pelajaran', m.mata_pelajaran);
+      html += `<div class="grid grid-cols-3 gap-2">`;
+      html += formField('Kelas', 'kelas', m.kelas, 'select', ['X','XI','XII']);
+      html += formField('Fase', 'fase', m.fase, 'select', ['E','F']);
+      html += formField('Semester', 'semester', m.semester, 'select', ['Ganjil','Genap']);
+      html += `</div>`;
+      html += formField('Alokasi Waktu', 'alokasi_waktu', m.alokasi_waktu);
+      html += formField('Elemen/Topik', 'elemen', m.elemen);
+      html += formField('Guru Pengampu', 'guru_pengampu', m.guru_pengampu);
+      break;
+    case 'identifikasi':
+      html += `<p class="font-semibold mb-2">8 Dimensi Profil Lulusan:</p>`;
+      ['Keimanan dan Ketaqwaan terhadap Tuhan Yang Maha Esa','Kewargaan','Penalaran Kritis','Kreativitas','Kolaborasi','Kemandirian','Kesehatan','Komunikasi'].forEach(d=>{
+        html += `<label class="block mb-1 cursor-pointer hover:bg-gray-50 p-1 rounded"><input type="checkbox" class="profil-check mr-2" value="${d}" ${(m.dimensi_dipilih||[]).includes(d)?'checked':''}> ${d}</label>`;
+      });
+      break;
+    case 'desain_pembelajaran':
+      html += `<p class="font-semibold mb-1">Tujuan Pembelajaran:</p>${richEditor('tujuan_pembelajaran', m.tujuan_pembelajaran, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Indikator Ketercapaian TP (IKTP):</p>${richEditor('indikator_ketercapaian', m.indikator_ketercapaian, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Praktik Pedagogis:</p>${richEditor('praktik_pedagogis', m.praktik_pedagogis, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Kemitraan Pembelajaran:</p>${richEditor('kemitraan_pembelajaran', m.kemitraan_pembelajaran, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Lingkungan Belajar:</p>${richEditor('lingkungan_belajar', m.lingkungan_belajar, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Pemanfaatan Digital:</p>${richEditor('pemanfaatan_digital', m.pemanfaatan_digital, '')}`;
+      break;
+    case 'pengalaman_belajar':
+      (m.kegiatan_pertemuan||[]).forEach((kg,i)=>{
+        html += `<div class="border rounded p-3 mb-3 bg-blue-50 border-blue-200">
+          <h4 class="font-bold text-blue-800 mb-2">Pertemuan ${kg.pertemuan}</h4>
+          <p class="text-sm font-semibold mb-1">Kegiatan Pendahuluan:</p>${richEditor(`keg_${i}_pendahuluan`, kg.pendahuluan, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Inti - Mengamati:</p>${richEditor(`keg_${i}_mengamati`, kg.inti_mengamati, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Inti - Mempertanyakan:</p>${richEditor(`keg_${i}_mempertanyakan`, kg.inti_mempertanyakan, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Inti - Merencanakan:</p>${richEditor(`keg_${i}_merencanakan`, kg.inti_merencanakan, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Inti - Memproses:</p>${richEditor(`keg_${i}_memproses`, kg.inti_memproses, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Inti - Mengevaluasi:</p>${richEditor(`keg_${i}_mengevaluasi`, kg.inti_mengevaluasi, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Inti - Mengomunikasikan:</p>${richEditor(`keg_${i}_mengomunikasikan`, kg.inti_mengomunikasikan, '')}
+          <p class="text-sm font-semibold mt-3 mb-1">Kegiatan Penutup:</p>${richEditor(`keg_${i}_penutup`, kg.penutup, '')}
+        </div>`;
+      });
+      break;
+    case 'asesmen':
+      html += `<p class="font-semibold mb-1">Asesmen Formatif:</p>${richEditor('asesmen_formatif', m.asesmen_formatif, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Instrumen Penilaian Diskusi:</p>${richEditor('instrumen_diskusi', m.instrumen_diskusi, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Instrumen Penilaian Presentasi:</p>${richEditor('instrumen_presentasi', m.instrumen_presentasi, '')}`;
+      break;
+    case 'lkpd':
+      html += formField('Judul LKPD', 'lkpd_judul', m.lkpd_judul);
+      html += `<p class="font-semibold mt-3 mb-1">Tujuan LKPD:</p>${richEditor('lkpd_tujuan', m.lkpd_tujuan, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Petunjuk Kerja:</p>${richEditor('lkpd_petunjuk', m.lkpd_petunjuk, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Soal/Tugas LKPD:</p>${richEditor('lkpd_soal', m.lkpd_soal, '')}`;
+      break;
+    case 'rubrik':
+      html += `<p class="font-semibold mb-1">Rubrik Penilaian:</p>${richEditor('rubrik_penilaian', m.rubrik_penilaian, '')}`;
+      break;
+    case 'asesmen_awal':
+      html += `<p class="font-semibold mb-1">5 Soal Asesmen Awal:</p>${richEditor('asesmen_awal_soal', m.asesmen_awal_soal, '')}`;
+      break;
+    case 'pengayaan_remedial':
+      html += `<p class="font-semibold mb-1">Pengayaan:</p>${richEditor('pengayaan', m.pengayaan, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Remedial:</p>${richEditor('remedial', m.remedial, '')}`;
+      break;
+    case 'refleksi':
+      html += `<p class="font-semibold mb-1">Refleksi Guru:</p>${richEditor('refleksi_guru', m.refleksi_guru, '')}`;
+      html += `<p class="font-semibold mt-3 mb-1">Refleksi Murid:</p>${richEditor('refleksi_murid', m.refleksi_murid, '')}`;
+      break;
+  }
+  container.innerHTML = html;
+}
+
+function collectCurrentStep(){
+  const m = state.currentModul;
+  document.querySelectorAll('#form-container input, #form-container select').forEach(el=>{ m[el.id.replace('f-','')] = el.value; });
+  document.querySelectorAll('#form-container .rich-editor').forEach(el=>{ m[el.id.replace('f-','')] = el.innerHTML; });
+  const k = KOMPONEN[state.currentStep];
+  if(k.id==='pengalaman_belajar'){
+    (m.kegiatan_pertemuan||[]).forEach((kg,i)=>{
+      const fields = ['pendahuluan','mengamati','mempertanyakan','merencanakan','memproses','mengevaluasi','mengomunikasikan','penutup'];
+      fields.forEach(field=>{
+        const el = document.getElementById(`f-keg_${i}_${field}`);
+        if(el) kg[`inti_${field}`.replace('inti_pendahuluan','pendahuluan').replace('inti_penutup','penutup')] = el.innerHTML;
+      });
+    });
+  }
+  if(k.id==='identifikasi'){
+    m.dimensi_dipilih = [];
+    document.querySelectorAll('.profil-check:checked').forEach(cb=>m.dimensi_dipilih.push(cb.value));
+  }
+}
+
+function nextStep(){ collectCurrentStep(); if(state.currentStep < KOMPONEN.length-1){ state.currentStep++; renderEditor(); window.scrollTo(0,0); } else { saveModul(); } }
+function prevStep(){ collectCurrentStep(); if(state.currentStep > 0){ state.currentStep--; renderEditor(); window.scrollTo(0,0); } }
+
+function saveModul(silent=false){
+  collectCurrentStep();
+  const m = state.currentModul;
+  if(!m.mata_pelajaran){ alert('Mohon isi Mata Pelajaran!'); return; }
+  const idx = state.modulList.findIndex(x=>x.id===m.id);
+  if(idx>=0) state.modulList[idx] = m; else state.modulList.push(m);
+  localStorage.setItem('modulList', JSON.stringify(state.modulList));
+  if(!silent) alert('✅ RPM berhasil disimpan!');
+  showPage('dashboard');
+}
+
+function previewModul(){ collectCurrentStep(); renderPreview(); showPage('preview'); }
+
+function renderDashboard(){
+  const list = document.getElementById('modul-list');
+  const empty = document.getElementById('empty-state');
+  list.innerHTML = '';
+  if(state.modulList.length===0){ empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  state.modulList.forEach((m,i)=>{
+    const card = document.createElement('div');
+    card.className = 'border rounded-lg p-4 hover:shadow-lg transition bg-white';
+    card.innerHTML = `
+      <div class="flex justify-between items-start mb-2">
+        <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded font-medium">${m.mata_pelajaran||'-'}</span>
+        <span class="text-xs text-gray-500">${m.tanggal||''}</span>
+      </div>
+      <h3 class="font-bold text-lg mb-1 text-gray-800">${m.nama_sekolah||'-'}</h3>
+      <p class="text-sm text-gray-600 mb-3">Kelas ${m.kelas||'-'} • ${m.jumlah_pertemuan||'-'} pertemuan</p>
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="editModul(${i})" class="text-xs bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1.5 rounded font-medium">✏️ Edit</button>
+        <button onclick="previewModulFromList(${i})" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded font-medium">️ Preview</button>
+        <button onclick="deleteModul(${i})" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded font-medium">🗑️ Hapus</button>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+
+function editModul(i){ state.currentModul = JSON.parse(JSON.stringify(state.modulList[i])); state.currentStep = 0; showPage('editor'); renderEditor(); }
+function previewModulFromList(i){ state.currentModul = JSON.parse(JSON.stringify(state.modulList[i])); renderPreview(); showPage('preview'); }
+function deleteModul(i){ if(confirm('Yakin hapus RPM ini?')){ state.modulList.splice(i,1); localStorage.setItem('modulList', JSON.stringify(state.modulList)); renderDashboard(); } }
+
+function renderPreview(){
+  const m = state.currentModul; const s = state.settings;
+  const section = (title, content) => content ? `<div class="mb-4"><h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">${title}</h3><div class="pl-2 text-gray-700">${content}</div></div>` : '';
+  
+  let kegiatanHtml = '';
+  (m.kegiatan_pertemuan||[]).forEach(k=>{
+    kegiatanHtml += `<div class="mb-6 border-l-4 border-blue-500 pl-4 bg-blue-50 p-3 rounded-r">
+      <h4 class="font-bold text-blue-900 text-lg mb-2">Pertemuan ${k.pertemuan}</h4>
+      <p class="font-semibold mt-2">Kegiatan Pendahuluan:</p><div class="text-sm mb-2">${k.pendahuluan||'-'}</div>
+      <p class="font-semibold mt-2">Kegiatan Inti:</p>
+      <p class="text-sm font-semibold mt-1">Mengamati:</p><div class="text-sm">${k.inti_mengamati||'-'}</div>
+      <p class="text-sm font-semibold mt-1">Mempertanyakan:</p><div class="text-sm">${k.inti_mempertanyakan||'-'}</div>
+      <p class="text-sm font-semibold mt-1">Merencanakan:</p><div class="text-sm">${k.inti_merencanakan||'-'}</div>
+      <p class="text-sm font-semibold mt-1">Memproses:</p><div class="text-sm">${k.inti_memproses||'-'}</div>
+      <p class="text-sm font-semibold mt-1">Mengevaluasi:</p><div class="text-sm">${k.inti_mengevaluasi||'-'}</div>
+      <p class="text-sm font-semibold mt-1">Mengomunikasikan:</p><div class="text-sm">${k.inti_mengomunikasikan||'-'}</div>
+      <p class="font-semibold mt-2">Kegiatan Penutup:</p><div class="text-sm">${k.penutup||'-'}</div>
+    </div>`;
+  });
+  
+  document.getElementById('preview-content').innerHTML = `
+    <div class="text-center mb-6 border-b-2 border-black pb-4">
+      <h2 class="text-2xl font-bold uppercase">Rencana Pembelajaran Mendalam (RPM)</h2>
+      <h3 class="text-xl font-semibold mt-1">${m.mata_pelajaran||'-'}</h3>
+      <p class="text-sm mt-2 font-medium">${m.nama_sekolah||s.school}</p>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">IDENTITAS</h3>
+      <table class="w-full text-sm">
+        <tr><td class="py-1 font-semibold w-1/3">Nama Sekolah</td><td>: ${m.nama_sekolah||'-'}</td></tr>
+        <tr><td class="py-1 font-semibold">Mata Pelajaran</td><td>: ${m.mata_pelajaran||'-'}</td></tr>
+        <tr><td class="py-1 font-semibold">Kelas/Fase/Semester</td><td>: ${m.kelas||'-'} / ${m.fase||'-'} / ${m.semester||'-'}</td></tr>
+        <tr><td class="py-1 font-semibold">Alokasi Waktu</td><td>: ${m.alokasi_waktu||'-'}</td></tr>
+        <tr><td class="py-1 font-semibold">Guru Pengampu</td><td>: ${m.guru_pengampu||'-'}</td></tr>
+      </table>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">IDENTIFIKASI</h3>
+      <p class="font-semibold mb-2">8 Dimensi Profil Lulusan yang Dikembangkan:</p>
+      <ul class="list-disc list-inside">
+        ${(m.dimensi_dipilih||[]).map(d=>`<li>${d}</li>`).join('')}
+      </ul>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">DESAIN PEMBELAJARAN</h3>
+      <p class="font-semibold mt-2">Tujuan Pembelajaran:</p>
+      <div class="text-sm mb-2">${m.tujuan_pembelajaran||'-'}</div>
+      <p class="font-semibold mt-2">Indikator Ketercapaian TP:</p>
+      <div class="text-sm mb-2">${m.indikator_ketercapaian||'-'}</div>
+      <p class="font-semibold mt-2">Praktik Pedagogis:</p>
+      <div class="text-sm mb-2">${m.praktik_pedagogis||'-'}</div>
+      <p class="font-semibold mt-2">Kemitraan Pembelajaran:</p>
+      <div class="text-sm mb-2">${m.kemitraan_pembelajaran||'-'}</div>
+      <p class="font-semibold mt-2">Lingkungan Belajar:</p>
+      <div class="text-sm mb-2">${m.lingkungan_belajar||'-'}</div>
+      <p class="font-semibold mt-2">Pemanfaatan Digital:</p>
+      <div class="text-sm">${m.pemanfaatan_digital||'-'}</div>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-3 text-blue-900">PENGALAMAN BELAJAR</h3>
+      ${kegiatanHtml}
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">ASESMEN FORMATIF</h3>
+      <div class="text-sm mb-2">${m.asesmen_formatif||'-'}</div>
+      <p class="font-semibold mt-2">Instrumen Penilaian Diskusi:</p>
+      <div class="text-sm mb-2">${m.instrumen_diskusi||'-'}</div>
+      <p class="font-semibold mt-2">Instrumen Penilaian Presentasi:</p>
+      <div class="text-sm">${m.instrumen_presentasi||'-'}</div>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">LKPD</h3>
+      <p class="font-bold text-lg">${m.lkpd_judul||'-'}</p>
+      <p class="font-semibold mt-2">Tujuan:</p><div class="text-sm mb-2">${m.lkpd_tujuan||'-'}</div>
+      <p class="font-semibold mt-2">Petunjuk:</p><div class="text-sm mb-2">${m.lkpd_petunjuk||'-'}</div>
+      <p class="font-semibold mt-2">Soal/Tugas:</p><div class="text-sm">${m.lkpd_soal||'-'}</div>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">RUBRIK PENILAIAN</h3>
+      <div class="text-sm">${m.rubrik_penilaian||'-'}</div>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">ASESMEN AWAL</h3>
+      <div class="text-sm">${m.asesmen_awal_soal||'-'}</div>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">PENGAYAAN & REMEDIAL</h3>
+      <p class="font-semibold mt-2">Pengayaan:</p><div class="text-sm mb-2">${m.pengayaan||'-'}</div>
+      <p class="font-semibold mt-2">Remedial:</p><div class="text-sm">${m.remedial||'-'}</div>
+    </div>
+    
+    <div class="mb-6">
+      <h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">REFLEKSI</h3>
+      <p class="font-semibold mt-2">Refleksi Guru:</p><div class="text-sm mb-2">${m.refleksi_guru||'-'}</div>
+      <p class="font-semibold mt-2">Refleksi Murid:</p><div class="text-sm">${m.refleksi_murid||'-'}</div>
+    </div>
+    
+    <div class="mt-12 grid grid-cols-2 gap-8 text-center text-sm">
+      <div><p>Mengetahui, Kepala ${m.nama_sekolah||s.school}</p><br><br><p class="font-bold underline">${s.principal||'........................................'}</p></div>
+      <div><p>${m.nama_sekolah||s.school}, ${m.tanggal||new Date().toLocaleDateString('id-ID')}</p><p>Guru Mata Pelajaran</p><br><br><p class="font-bold underline">${m.guru_pengampu||'........................................'}</p></div>
+    </div>`;
+}
+
+function exportPDF(){
+  const element = document.getElementById('preview-content');
+  const m = state.currentModul;
+  html2pdf().set({ margin: 10, filename: `RPM_${(m.mata_pelajaran||'RPM').replace(/\s/g,'_')}_${m.kelas}.pdf`, image: {type:'jpeg', quality:0.98}, html2canvas: {scale: 2}, jsPDF: {unit:'mm', format:'a4', orientation:'portrait'} }).from(element).save();
+}
+
+function exportDOCX(){
+  const m = state.currentModul; const s = state.settings;
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = docx;
+  const p = (text, opts={}) => new Paragraph({ children: [new TextRun({text, bold:opts.bold, size:opts.size||24, font:'Times New Roman'})], alignment: opts.align, heading: opts.heading, spacing: {after: 120} });
+  const strip = (html) => { const tmp = document.createElement('div'); tmp.innerHTML = html || ''; return tmp.textContent || tmp.innerText || ''; };
+  const doc = new Document({sections:[{children: [
+    p('RENCANA PEMBELAJARAN MENDALAM', {bold:true, size:32, align:AlignmentType.CENTER}),
+    p(m.mata_pelajaran||'-', {bold:true, size:28, align:AlignmentType.CENTER}),
+    p(m.nama_sekolah||s.school, {align:AlignmentType.CENTER}),
+    p(''),
+    p('IDENTITAS', {heading:HeadingLevel.HEADING_1}),
+    p(`Mata Pelajaran: ${m.mata_pelajaran||'-'}`),
+    p(`Kelas/Fase: ${m.kelas||'-'}/${m.fase||'-'}`),
+    p(`Alokasi Waktu: ${m.alokasi_waktu||'-'}`),
+    p(`Guru Pengampu: ${m.guru_pengampu||'-'}`),
+    p(''),
+    p('TUJUAN PEMBELAJARAN', {heading:HeadingLevel.HEADING_1}),
+    p(strip(m.tujuan_pembelajaran||''))
+  ]}]});
+  Packer.toBlob(doc).then(blob=>{ saveAs(blob, `RPM_${(m.mata_pelajaran||'RPM').replace(/\s/g,'_')}_${m.kelas}.docx`); });
+}
+
+function loadSettings(){ document.getElementById('set-school').value = state.settings.school||''; document.getElementById('set-principal').value = state.settings.principal||''; }
+function saveSettings(){ state.settings.school = document.getElementById('set-school').value; state.settings.principal = document.getElementById('set-principal').value; localStorage.setItem('settings', JSON.stringify(state.settings)); alert('✅ Pengaturan tersimpan!'); }
+function exportAllData(){ const blob = new Blob([JSON.stringify({modulList: state.modulList, settings: state.settings}, null, 2)], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `backup_rpm_${Date.now()}.json`; a.click(); }
+function importAllData(event){
+  const file = event.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e=>{
+    try {
+      const data = JSON.parse(e.target.result);
+      if(data.modulList) state.modulList = data.modulList;
+      if(data.settings) state.settings = data.settings;
+      localStorage.setItem('modulList', JSON.stringify(state.modulList));
+      localStorage.setItem('settings', JSON.stringify(state.settings));
+      alert('✅ Data berhasil diimport!'); location.reload();
+    } catch(err){ alert('❌ File tidak valid!'); }
+  };
+  reader.readAsText(file);
+}
+
+showPage('generate');
+</script>
+</body>
+</html>
