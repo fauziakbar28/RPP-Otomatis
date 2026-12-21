@@ -158,7 +158,7 @@
       
       <p class="text-xs text-purple-800 mt-2 flex items-start gap-1">
         <span>🌟</span> 
-        <span>Aplikasi akan otomatis memilih model Gemini TERBARU di akun Anda, dan otomatis ganti model jika sedang sibuk.</span>
+        <span>Aplikasi otomatis memilih model Gemini PENGGHASIL TEKS (bukan suara) dan otomatis ganti model jika sedang sibuk.</span>
       </p>
     </div>
 
@@ -354,6 +354,21 @@ function setAIProvider(provider) {
 }
 
 /* =========================================================
+   FILTER: BUANG MODEL SUARA/GAMBAR, SIMPAN YANG BISA TEKS
+   ========================================================= */
+function isTextCapable(modelId) {
+  const s = String(modelId).toLowerCase();
+  if (s.includes('tts')) return false;       // text-to-speech (keluaran AUDIO)
+  if (s.includes('audio')) return false;     // audio
+  if (s.includes('embedding')) return false; // embedding
+  if (s.includes('image')) return false;     // pembuat gambar
+  if (s.includes('aqa')) return false;       // khusus vision
+  if (s.includes('guard')) return false;     // safety
+  if (s.includes('screen')) return false;    // moderation
+  return true;
+}
+
+/* =========================================================
    AUTO-DETECT MODEL GEMINI (CERDAS & ANTI-KEDALUARSA)
    ========================================================= */
 async function fetchGeminiModels(apiKey) {
@@ -363,19 +378,21 @@ async function fetchGeminiModels(apiKey) {
     throw new Error(err.error?.message || 'Gagal mengambil daftar model');
   }
   const data = await response.json();
+  // Hanya ambil model yang mendukung generateContent DAN bisa menghasilkan TEKS
   const chatModels = (data.models || []).filter(m => 
-    m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent')
+    m.supportedGenerationMethods && m.supportedGenerationMethods.includes('generateContent') &&
+    isTextCapable(m.name.replace('models/',''))
   );
   return chatModels;
 }
 
-// Ambil angka versi dari nama model. Contoh: "gemini-3.8-flash" -> 3.8, "gemini-2.5-flash" -> 2.5
+// Ambil angka versi dari nama model. Contoh: "gemini-3.8-flash" -> 3.8
 function extractVersion(modelId) {
   const m = String(modelId).match(/gemini[-_]?(\d+(?:\.\d+)?)/i);
   return m ? parseFloat(m[1]) : 0;
 }
 
-// Pilih model TERBAIK secara dinamis: utamakan "flash" (cepat+gratis), lalu versi tertinggi
+// Pilih model TEKS terbaik: utamakan alias "latest" (dijamin teks & terbaru), lalu versi tinggi
 function selectBestGeminiModel(models) {
   let ids;
   if (Array.isArray(models) && models.length && typeof models[0] === 'object') {
@@ -383,19 +400,47 @@ function selectBestGeminiModel(models) {
   } else {
     ids = (models || []).map(m => String(m).replace('models/',''));
   }
-  if (ids.length === 0) return 'gemini-2.0-flash';
+  ids = ids.filter(isTextCapable);
+  if (ids.length === 0) return 'gemini-flash-latest';
 
-  // Utamakan model "flash" (cepat & cocok untuk kuota gratis)
+  // Daftar prioritas eksplisit (semuanya dijamin penghasil teks)
+  const PRIORITY = [
+    'gemini-flash-latest',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-preview',
+    'gemini-2.0-flash',
+    'gemini-2.0-flash-001',
+    'gemini-flash-lite-latest',
+    'gemini-2.0-flash-lite',
+    'gemini-2.5-pro',
+    'gemini-pro-latest'
+  ];
+  for (const p of PRIORITY) {
+    if (ids.includes(p)) { console.log('✅ Model Gemini terpilih (prioritas):', p); return p; }
+  }
+
+  // Heuristik: model "flash" teks dengan versi tertinggi
   const flash = ids.filter(id => /flash/i.test(id));
-  const pool = flash.length ? flash : ids;
+  if (flash.length) {
+    flash.sort((a,b) => extractVersion(b) - extractVersion(a));
+    console.log('✅ Model Gemini terpilih (flash heuristik):', flash[0]);
+    return flash[0];
+  }
 
-  // Urutkan dari versi tertinggi ke terendah
-  pool.sort((a,b) => extractVersion(b) - extractVersion(a));
-  return pool[0];
+  // Heuristik: model "pro" teks dengan versi tertinggi
+  const pro = ids.filter(id => /pro/i.test(id));
+  if (pro.length) {
+    pro.sort((a,b) => extractVersion(b) - extractVersion(a));
+    console.log('✅ Model Gemini terpilih (pro heuristik):', pro[0]);
+    return pro[0];
+  }
+
+  console.log('✅ Model Gemini terpilih (fallback):', ids[0]);
+  return ids[0];
 }
 
 /* =========================================================
-   TEST API KEY (dengan auto-detect model terbaru)
+   TEST API KEY (dengan auto-detect model teks terbaru)
    ========================================================= */
 async function testApiKey() {
   const apiKey = document.getElementById('input-apikey').value.trim();
@@ -413,7 +458,7 @@ async function testApiKey() {
     return;
   }
   
-  resultSpan.textContent = '🔍 Menguji & mendeteksi model terbaru...';
+  resultSpan.textContent = '🔍 Menguji & mendeteksi model teks terbaru...';
   resultSpan.className = 'ml-2 text-xs font-medium text-blue-600 pulse';
   modelInfo.classList.add('hidden');
   
@@ -421,12 +466,12 @@ async function testApiKey() {
     if (state.aiProvider === 'gemini') {
       const models = await fetchGeminiModels(apiKey);
       if (models.length === 0) {
-        throw new Error('Tidak ada model yang mendukung generateContent di akun ini.');
+        throw new Error('Tidak ada model PENGHASIL TEKS yang tersedia di akun ini.');
       }
       state.availableModels = models.map(m => m.name.replace('models/',''));
       state.selectedModel = selectBestGeminiModel(models);
       
-      resultSpan.innerHTML = `✅ Valid! <strong>${state.availableModels.length} model</strong> terdeteksi. Terpilih: <code class="bg-green-100 px-1 rounded">${state.selectedModel}</code>`;
+      resultSpan.innerHTML = `✅ Valid! <strong>${state.availableModels.length} model teks</strong> terdeteksi. Terpilih: <code class="bg-green-100 px-1 rounded">${state.selectedModel}</code>`;
       resultSpan.className = 'ml-2 text-xs font-medium text-green-600';
       localStorage.setItem('geminiKey', apiKey);
       showGeminiModelInfo(models);
@@ -452,8 +497,8 @@ async function testApiKey() {
 function showGeminiModelInfo(models) {
   const infoDiv = document.getElementById('gemini-model-info');
   infoDiv.classList.remove('hidden');
-  let html = `<p class="font-bold text-green-700 mb-1">✨ Model terpilih: ${state.selectedModel}</p>`;
-  html += `<p class="text-gray-600 mb-1 text-xs">Model yang tersedia di akun Anda:</p>`;
+  let html = `<p class="font-bold text-green-700 mb-1">✨ Model teks terpilih: ${state.selectedModel}</p>`;
+  html += `<p class="text-gray-600 mb-1 text-xs">Model teks yang tersedia di akun Anda:</p>`;
   html += `<ul class="list-disc list-inside max-h-32 overflow-y-auto text-xs">`;
   models.forEach(m => {
     const name = m.name.replace('models/','');
@@ -639,11 +684,9 @@ function extractJSON(text) {
   return text.trim();
 }
 
-// Helper untuk update teks loading
 function setLoadingText(t){ const el=document.getElementById('loading-text'); if(el) el.textContent=t; }
 function setModelUsed(t){ const el=document.getElementById('model-used'); if(el) el.textContent=t; }
 
-// PROMPT SANGAT DETAIL (memaksa AI menghasilkan konten berkualitas, bukan ringkas)
 function buildDetailedPrompt(data) {
   const { jenjang, jurusan, sekolah, mapel, kelas, fase, semester, pertemuan, menit, elemen, guru, tpText, konteksJenjang } = data;
   return `Anda adalah seorang GURU AHLI BERPENGALAMAN 20+ TAHUN di sekolah ${jenjang === 'SMK' ? 'SMK (Sekolah Menengah Kejuruan)' : 'SMA (Sekolah Menengah Atas)'}. Anda dikenal sangat DETAIL, SERIUS, dan PROFESIONAL dalam menyusun Rencana Pembelajaran Mendalam (RPM). Anda TIDAK PERNAH membuat RPM yang ringkas atau asal-asalan. Setiap RPM yang Anda buat selalu KOMPREHENSIF, KONKRET, dan LANGSUNG BISA DIPAKAI oleh guru lain tanpa perlu edit besar-besaran.
@@ -730,7 +773,7 @@ BAIK (DIHARAPKAN): "Peserta didik mengamati video dokumenter 10 menit tentang pe
 - Setiap kegiatan harus punya LANGKAH KONKRET yang bisa langsung dilaksanakan guru.`;
 }
 
-// GEMINI dengan AUTO-ROTATE: jika satu model sibuk (503), langsung coba model lain
+// GEMINI dengan AUTO-ROTATE: jika satu model gagal, langsung coba model teks lain
 async function generateWithGemini(apiKey, prompt) {
   if (!state.availableModels || state.availableModels.length === 0) {
     const models = await fetchGeminiModels(apiKey);
@@ -741,12 +784,12 @@ async function generateWithGemini(apiKey, prompt) {
   }
 
   const tryOrder = [state.selectedModel, ...state.availableModels.filter(x => x !== state.selectedModel)];
-  const maxTry = Math.min(4, tryOrder.length);
-  let lastError = 'Model tidak dapat diproses';
+  const maxTry = Math.min(5, tryOrder.length);
+  let lastError = 'Model teks tidak dapat diproses';
 
   for (let i = 0; i < maxTry; i++) {
     const model = tryOrder[i];
-    setLoadingText(`🔄 Mencoba model: ${model} (${i+1}/${maxTry})...`);
+    setLoadingText(`🔄 Mencoba model teks: ${model} (${i+1}/${maxTry})...`);
     setModelUsed(`🤖 Mencoba: ${model}`);
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -756,7 +799,7 @@ async function generateWithGemini(apiKey, prompt) {
     };
 
     const controller = new AbortController();
-    const to = setTimeout(() => controller.abort(), 45000);
+    const to = setTimeout(() => controller.abort(), 60000);
     let response;
     try {
       response = await fetch(url, {
@@ -776,7 +819,7 @@ async function generateWithGemini(apiKey, prompt) {
       const data = await response.json();
       if (data.candidates && data.candidates[0] && data.candidates[0].content &&
           data.candidates[0].content.parts && data.candidates[0].content.parts[0]) {
-        state.selectedModel = model; // ingat model yang berhasil
+        state.selectedModel = model;
         const rawText = data.candidates[0].content.parts[0].text;
         return JSON.parse(extractJSON(rawText));
       }
@@ -786,13 +829,19 @@ async function generateWithGemini(apiKey, prompt) {
 
     const errData = await response.json().catch(() => ({}));
     const status = response.status;
+    const msg = (errData.error && errData.error.message) || '';
     if (status === 503 || status === 429 || status === 404) {
       lastError = `Model ${model} sedang sibuk/tidak tersedia (status ${status})`;
-      if (status === 429) await new Promise(r => setTimeout(r, 1200));
-      continue; // coba model berikutnya
+      if (status === 429) await new Promise(r => setTimeout(r, 1500));
+      continue;
     }
-    // error fatal (401/400) -> langsung hentikan
-    throw new Error(`Gemini API Error: ${status} - ${errData.error?.message || 'Unknown error'}`);
+    // 400 karena model ini bukan penghasil teks -> coba model lain
+    if (status === 400 && /modalit|not supported by the model/i.test(msg)) {
+      lastError = `Model ${model} bukan model penghasil teks (status 400)`;
+      continue;
+    }
+    // error fatal lain (mis. 401/403) -> hentikan
+    throw new Error(`Gemini API Error: ${status} - ${msg || 'Unknown error'}`);
   }
   throw new Error(lastError + '. Silakan coba lagi beberapa saat, atau gunakan Mode Template.');
 }
@@ -889,11 +938,11 @@ async function generateModul(){
   if (useAI) {
     const providerName = state.aiProvider === 'gemini' ? `Google Gemini (${state.selectedModel || 'auto'})` : 'Groq AI';
     modelUsed.textContent = `🤖 Menggunakan: ${providerName}`;
-    setLoadingText('🧠 AI sedang menyusun RPM detail (bisa 10-40 detik)...');
+    setLoadingText('🧠 AI sedang menyusun RPM detail (bisa 10-60 detik)...');
     let progressVal = 10;
     const progressInterval = setInterval(() => {
       if (progressVal < 90) { progressVal += 5; progressBar.style.width = progressVal + '%'; }
-    }, 1500);
+    }, 2000);
     modul = await generateWithAI();
     clearInterval(progressInterval);
   } else {
