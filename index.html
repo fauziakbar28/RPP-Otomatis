@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Generator RPM Otomatis - SMAN 1 Manggelewa & SMK</title>
+<title>Generator RPM Otomatis - SMA & SMK</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/4.0.3/html2pdf.min.js"></script>
 <script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
@@ -53,22 +53,22 @@
       <p class="text-gray-600 mt-2">Rencana Pembelajaran Mendalam dengan format lengkap sesuai standar!</p>
     </div>
 
-    <!-- Jenjang Selection (BARU) -->
+    <!-- Jenjang Selection -->
     <div class="flex flex-col sm:flex-row gap-3 mb-6 justify-center">
-      <button type="button" onclick="setJenjang('SMA')" id="jenjang-sma" class="flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-blue-600 bg-blue-600 text-white shadow-md hover:bg-blue-700 active:scale-95">
+      <button type="button" onclick="setJenjang('SMA')" id="jenjang-sma" class="flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-gray-300 bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95">
         🏫 Mode SMA
       </button>
-      <button type="button" onclick="setJenjang('SMK')" id="jenjang-smk" class="flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-gray-300 bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95">
+      <button type="button" onclick="setJenjang('SMK')" id="jenjang-smk" class="flex-1 px-5 py-3 rounded-lg font-bold text-sm sm:text-base transition-all duration-200 border-2 border-orange-600 bg-orange-600 text-white shadow-md hover:bg-orange-700 active:scale-95">
         🛠️ Mode SMK (Vokasi)
       </button>
     </div>
 
-    <!-- AI Provider Selection (BARU) -->
+    <!-- AI Provider Selection -->
     <div class="flex flex-col sm:flex-row gap-3 mb-6 justify-center bg-gray-50 p-3 rounded-lg border">
       <span class="font-semibold text-gray-700 self-center mr-2">Provider AI:</span>
       <label class="flex items-center gap-2 cursor-pointer">
         <input type="radio" name="ai-provider" value="gemini" checked onchange="setAIProvider('gemini')" class="w-4 h-4 text-blue-600">
-        <span class="text-sm font-medium">🌟 Google Gemini (Gratis & Cepat)</span>
+        <span class="text-sm font-medium">🌟 Google Gemini (Direkomendasikan)</span>
       </label>
       <label class="flex items-center gap-2 cursor-pointer">
         <input type="radio" name="ai-provider" value="groq" onchange="setAIProvider('groq')" class="w-4 h-4 text-blue-600">
@@ -80,7 +80,7 @@
     <div class="grid md:grid-cols-2 gap-4 mb-6">
       <div class="md:col-span-2">
         <label class="block font-semibold mb-1">🎯 Tujuan Pembelajaran / Capaian Pembelajaran (CP) <span class="text-red-500">*</span></label>
-        <textarea id="input-tp" rows="4" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: Peserta didik mampu memahami kegiatan ekonomi, sistem ekonomi, dan penerapannya dalam konteks industri/lokal."></textarea>
+        <textarea id="input-tp" rows="4" class="w-full border rounded px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Contoh: Peserta didik mampu memahami kegiatan ekonomi dan penerapannya dalam konteks industri/lokal."></textarea>
       </div>
       <div>
         <label class="block font-semibold mb-1">📖 Mata Pelajaran <span class="text-red-500">*</span></label>
@@ -133,13 +133,13 @@
       </div>
     </div>
 
-    <!-- API Key Section (Dinamis berdasarkan Provider) -->
+    <!-- API Key Section -->
     <div id="ai-key-section" class="bg-purple-50 border-2 border-purple-200 rounded-lg p-4 mb-4 fade-in">
       <label class="block font-bold mb-1 text-purple-900 flex items-center gap-2">
         <span id="api-provider-label">🌟 Google Gemini API Key</span> 
         <span class="text-xs font-normal text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">Gratis & Kuota Besar</span>
       </label>
-      <input id="input-apikey" type="password" class="w-full border-2 border-purple-300 rounded px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none" placeholder="Tempel Gemini API Key di sini (contoh: AIza...)">
+      <input id="input-apikey" type="password" class="w-full border-2 border-purple-300 rounded px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none" placeholder="Tempel API Key di sini">
       
       <div class="mt-3 bg-white border border-purple-200 rounded p-3">
         <p class="text-xs font-bold text-purple-900 mb-2" id="api-instruction-title">📋 Cara Mendapatkan Google Gemini API Key:</p>
@@ -147,8 +147,7 @@
           <li>Buka: <a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline font-bold">aistudio.google.com/app/apikey</a></li>
           <li>Login dengan akun Google Anda</li>
           <li>Klik "Create API key"</li>
-          <li>Copy API Key (dimulai dengan <code class="bg-purple-100 px-1 rounded">AIza...</code>)</li>
-          <li>Tempel di kolom di atas</li>
+          <li>Copy API Key dan tempel di kolom di atas</li>
         </ol>
         <div class="flex items-center gap-2 mt-2">
           <button onclick="testApiKey()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs px-3 py-1 rounded font-medium">🔍 Test API Key</button>
@@ -286,8 +285,8 @@ const KOMPONEN = [
 let state = {
   currentModul: null, 
   currentStep: 0, 
-  jenjang: 'SMK', // Default diubah ke SMK sesuai permintaan konteks baru
-  aiProvider: 'gemini', // Default ke Gemini
+  jenjang: 'SMK', 
+  aiProvider: 'gemini', 
   selectedModel: 'gemini-1.5-flash',
   modulList: JSON.parse(localStorage.getItem('modulList') || '[]'),
   settings: JSON.parse(localStorage.getItem('settings') || '{"school":"SMK Negeri 1 Manggelewa","principal":""}')
@@ -328,31 +327,29 @@ function setAIProvider(provider) {
 
   if (provider === 'gemini') {
     label.textContent = '🌟 Google Gemini API Key';
-    keyInput.placeholder = 'Tempel Gemini API Key di sini (contoh: AIza...)';
+    keyInput.placeholder = 'Tempel API Key di sini';
     instructTitle.textContent = '📋 Cara Mendapatkan Google Gemini API Key:';
     instructList.innerHTML = `
       <li>Buka: <a href="https://aistudio.google.com/app/apikey" target="_blank" class="underline font-bold">aistudio.google.com/app/apikey</a></li>
       <li>Login dengan akun Google Anda</li>
       <li>Klik "Create API key"</li>
-      <li>Copy API Key (dimulai dengan <code class="bg-purple-100 px-1 rounded">AIza...</code>)</li>
-      <li>Tempel di kolom di atas</li>
+      <li>Copy API Key dan tempel di kolom di atas</li>
     `;
   } else {
     label.textContent = '⚡ Groq API Key';
-    keyInput.placeholder = 'Tempel Groq API Key di sini (contoh: gsk_...)';
+    keyInput.placeholder = 'Tempel API Key di sini';
     instructTitle.textContent = '📋 Cara Mendapatkan Groq API Key:';
     instructList.innerHTML = `
       <li>Buka: <a href="https://console.groq.com/keys" target="_blank" class="underline font-bold">console.groq.com/keys</a></li>
       <li>Login dengan akun Google/GitHub</li>
       <li>Klik "Create API Key"</li>
-      <li>Copy API Key (dimulai dengan <code class="bg-purple-100 px-1 rounded">gsk_...</code>)</li>
-      <li>Tempel di kolom di atas</li>
+      <li>Copy API Key dan tempel di kolom di atas</li>
     `;
   }
 }
 
 /* =========================================================
-   TEST API KEY - GEMINI & GROQ
+   TEST API KEY - GEMINI & GROQ (VALIDASI FLEKSIBEL)
    ========================================================= */
 async function testApiKey() {
   const apiKey = document.getElementById('input-apikey').value.trim();
@@ -369,41 +366,42 @@ async function testApiKey() {
   
   try {
     if (state.aiProvider === 'gemini') {
-      if (!apiKey.startsWith('AIza')) {
-        resultSpan.textContent = '⚠️ Key Gemini biasanya dimulai dengan AIza';
+      // Validasi panjang minimal saja, tanpa membatasi awalan tertentu
+      if (apiKey.length < 10) {
+        resultSpan.textContent = '⚠️ Format key tidak valid (terlalu pendek)';
         resultSpan.className = 'ml-2 text-xs font-medium text-yellow-600';
+        return;
       }
-      // Gemini test request (sangat ringan)
+      
+      // Gemini test request
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: "Halo" }] }]
+          contents: [{ parts: [{ text: "Halo, tes koneksi" }] }]
         })
       });
+      
       if (response.ok) {
-        resultSpan.textContent = '✅ Valid!';
+        resultSpan.textContent = '✅ Valid & Terhubung!';
         resultSpan.className = 'ml-2 text-xs font-medium text-green-600';
         localStorage.setItem('geminiKey', apiKey);
       } else {
-        throw new Error('Invalid Key');
+        const err = await response.json();
+        throw new Error(err.error?.message || 'Status ' + response.status);
       }
     } else {
       // Groq test request
-      if (!apiKey.startsWith('gsk_')) {
-        resultSpan.textContent = '⚠️ Key Groq harus dimulai dengan gsk_';
-        resultSpan.className = 'ml-2 text-xs font-medium text-yellow-600';
-      }
       const response = await fetch('https://api.groq.com/openai/v1/models', {
         method: 'GET',
         headers: { 'Authorization': `Bearer ${apiKey}` }
       });
       if (response.ok) {
-        resultSpan.textContent = '✅ Valid!';
+        resultSpan.textContent = '✅ Valid & Terhubung!';
         resultSpan.className = 'ml-2 text-xs font-medium text-green-600';
         localStorage.setItem('groqKey', apiKey);
       } else {
-        throw new Error('Invalid Key');
+        throw new Error('Kunci tidak valid');
       }
     }
   } catch (error) {
@@ -429,7 +427,6 @@ function showPage(page){
 function initGeneratePage(){
   document.getElementById('input-guru').value = localStorage.getItem('lastGuru') || '';
   
-  // Load saved keys
   if (state.aiProvider === 'gemini') {
     const savedGeminiKey = localStorage.getItem('geminiKey');
     if(savedGeminiKey) document.getElementById('input-apikey').value = savedGeminiKey;
@@ -443,7 +440,7 @@ function initGeneratePage(){
 }
 
 /* =========================================================
-   TEMPLATE ENGINE (OFFLINE) - FORMAT RPM (DISESUAIKAN JENJANG)
+   TEMPLATE ENGINE (OFFLINE) - FORMAT RPM
    ========================================================= */
 function generateTPList(tpText){
   const lines = tpText.split('\n').filter(line => line.trim().length > 0);
@@ -577,11 +574,8 @@ function generateRPMTemplate(){
    ========================================================= */
 function extractJSON(text) {
   if (!text) return '';
-  // Coba ambil dari blok markdown ```json ... ```
   const markdownMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
   if (markdownMatch) return markdownMatch[1].trim();
-  
-  // Fallback: cari kurung kurawal pertama dan terakhir
   const firstBrace = text.indexOf('{');
   const lastBrace = text.lastIndexOf('}');
   if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
@@ -631,7 +625,7 @@ async function generateWithGemini(apiKey, prompt) {
 async function generateWithGroq(apiKey, prompt) {
   const url = 'https://api.groq.com/openai/v1/chat/completions';
   const requestBody = {
-    model: 'llama-3.1-8b-instant', // Fallback model yang stabil
+    model: 'llama-3.1-8b-instant',
     messages: [
       { role: "system", content: "Anda adalah asisten yang membantu membuat RPM. Output HANYA JSON tanpa teks lain." },
       { role: "user", content: prompt }
@@ -669,7 +663,6 @@ async function generateWithAI(){
     return null;
   }
   
-  // Simpan key
   localStorage.setItem(state.aiProvider === 'gemini' ? 'geminiKey' : 'groqKey', apiKey);
   
   const tpText = document.getElementById('input-tp').value.trim();
@@ -761,10 +754,8 @@ async function generateModul(){
   }, 1000);
   
   let modul = null;
-  
-  // Cek apakah user benar-benar memilih mode AI (dengan mengisi key)
   const apiKey = document.getElementById('input-apikey').value.trim();
-  const useAI = apiKey.length > 10; // Heuristik sederhana
+  const useAI = apiKey.length > 10; 
   
   if (useAI) {
     const providerName = state.aiProvider === 'gemini' ? 'Google Gemini 1.5 Flash' : 'Groq AI';
@@ -821,7 +812,7 @@ async function generateModul(){
 }
 
 /* =========================================================
-   EDITOR & DASHBOARD FUNCTIONS (Tetap sama, dengan penyesuaian kecil untuk menampilkan Jurusan jika ada)
+   EDITOR & DASHBOARD FUNCTIONS
    ========================================================= */
 function renderEditor(){
   const tabs = document.getElementById('step-tabs');
@@ -1001,7 +992,6 @@ function deleteModul(i){ if(confirm('Yakin hapus RPM ini?')){ state.modulList.sp
 
 function renderPreview(){
   const m = state.currentModul; const s = state.settings;
-  const section = (title, content) => content ? `<div class="mb-4"><h3 class="font-bold text-lg border-b-2 border-blue-200 pb-1 mb-2 text-blue-900">${title}</h3><div class="pl-2 text-gray-700">${content}</div></div>` : '';
   
   let kegiatanHtml = '';
   (m.kegiatan_pertemuan||[]).forEach(k=>{
